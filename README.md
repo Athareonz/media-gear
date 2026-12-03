@@ -1,58 +1,244 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Media Gear — Sistem Informasi Manajemen & Peminjaman Peralatan Media
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi manajemen inventaris dan peminjaman peralatan media berbasis **Laravel** dengan arsitektur *multi-company*, autentikasi berbasis sesi (Web) dan **Laravel Sanctum** (REST API), serta publikasi HTTPS menggunakan **Cloudflare Tunnel**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Link Publik & Repository
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+* **Repository GitHub:** https://github.com/Athareonz/media-gear
+* **Public Application URL:** https://analog-presenting-cylinder-furniture.trycloudflare.com
+* **Public REST API URL:** https://analog-presenting-cylinder-furniture.trycloudflare.com/api
+* **Health Check Endpoint:** https://analog-presenting-cylinder-furniture.trycloudflare.com/up
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Fitur Utama
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. **Arsitektur Multi-Company:** Setiap instansi/perusahaan memiliki ruang data terisolasi (`company_id`) untuk pengguna, kategori, katalog peralatan, dan riwayat peminjaman.
+2. **Role-Based Access Control (RBAC):**
+   * **Admin:** Mendaftarkan perusahaan, mengelola akun peminjam, mengelola master kategori dan katalog alat (CRUD), serta menyetujui/menolak/menyelesaikan status peminjaman.
+   * **Peminjam:** Melihat ketersediaan katalog alat, mengajukan peminjaman, serta mengubah atau membatalkan pengajuan yang masih berstatus `Menunggu`.
+3. **Integritas Data & Validasi Stok Real-Time:** Menggunakan `DB::transaction` dengan `lockForUpdate()` untuk mencegah *race condition* stok, memvalidasi kondisi alat (`Baik`), serta mencegah penghapusan alat yang masih memiliki riwayat peminjaman.
+4. **REST API dengan Laravel Sanctum:** Mendukung autentikasi berbasis Bearer Token untuk akses data katalog dan pengajuan peminjaman dari aplikasi eksternal/client API.
+5. **Production-Ready & Health Monitoring:** Konfigurasi `trustProxies`, pemaksaan skema `HTTPS` pada mode production, mode `APP_DEBUG=false`, dan endpoint monitoring `/up`.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Teknologi yang Digunakan
 
-## Agentic Development
+* **Backend:** Laravel (PHP 8.3+)
+* **Frontend:** Laravel Blade, Vite, CSS/Tailwind
+* **Database:** SQLite / MySQL
+* **API Authentication:** Laravel Sanctum
+* **Public Tunneling & HTTPS:** Cloudflare Tunnel (`cloudflared`)
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+---
 
-```bash
-composer require laravel/boost --dev
+## Akun Demo Pengujian
 
-php artisan boost:install
+| Role | Username | Password | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **Admin (Seeder)** | `admin_demo` | `password123` | Akun administrator bawaan `DatabaseSeeder` |
+| **Peminjam (Seeder)** | `peminjam_demo` | `password123` | Akun peminjam bawaan `DatabaseSeeder` |
+| **Admin (Testing)** | `adminmedia` | `MediaGear123` | Akun pengujian aktif |
+
+---
+
+## Panduan Instalasi & Publikasi Lokal
+
+1. **Clone Repository & Install Dependency**
+   ```bash
+   git clone [https://github.com/Athareonz/media-gear.git](https://github.com/Athareonz/media-gear.git)
+   cd media-gear
+   composer install
+   npm install
+   ```
+
+2. **Konfigurasi Environment**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   Sesuaikan konfigurasi `.env` untuk mode publikasi:
+   ```env
+   APP_NAME="Media Gear"
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=[https://analog-presenting-cylinder-furniture.trycloudflare.com](https://analog-presenting-cylinder-furniture.trycloudflare.com)
+   ```
+
+3. **Migrasi Database, Seeder & Build Aset Frontend**
+   ```bash
+   php artisan migrate --seed
+   npm run build
+   php artisan optimize:clear
+   ```
+
+4. **Jalankan Server & Cloudflare Tunnel**
+   * **Terminal 1 (Server Laravel):**
+     ```bash
+     php artisan serve
+     ```
+   * **Terminal 2 (Cloudflare Tunnel):**
+     ```bash
+     cloudflared tunnel --url [http://127.0.0.1:8000](http://127.0.0.1:8000)
+     ```
+
+---
+
+## Dokumentasi Endpoint REST API
+
+Seluruh endpoint yang berada di dalam middleware `auth:sanctum` wajib menyertakan header berikut:
+
+```http
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer <SANCTUM_TOKEN>
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### Daftar Endpoint
 
-## Contributing
+| Method | Endpoint | Autentikasi & Hak Akses | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/login` | Public | Autentikasi pengguna dan menghasilkan Sanctum Bearer Token |
+| `GET` | `/api/user` | Auth (Semua Role) | Mengambil profil pengguna yang sedang login |
+| `GET` | `/api/katalog` | Auth (Semua Role) | Menampilkan seluruh daftar alat milik perusahaan |
+| `POST` | `/api/katalog` | Auth (Khusus Admin) | Menambahkan peralatan baru ke katalog |
+| `GET` | `/api/katalog/{id}` | Auth (Semua Role) | Menampilkan detail satu peralatan berdasarkan ID |
+| `PUT` | `/api/katalog/{id}` | Auth (Khusus Admin) | Memperbarui data peralatan |
+| `DELETE` | `/api/katalog/{id}` | Auth (Khusus Admin) | Menghapus peralatan (ditolak jika memiliki riwayat pinjam) |
+| `POST` | `/api/peminjaman` | Auth (Semua Role) | Mengajukan permohonan peminjaman alat baru |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Contoh Request & Response JSON
 
-## Code of Conduct
+#### 1. Login API (`POST /api/login`)
+**Request Body:**
+```json
+{
+    "username": "adminmedia",
+    "password": "MediaGear123"
+}
+```
+**Response (`200 OK`):**
+```json
+{
+    "success": true,
+    "message": "Login API berhasil.",
+    "token": "18|G5lyeHl4JWMOH6HdToCIDwWItcs0H2wCCPVLFZVWca48575a",
+    "user": {
+        "id": 1,
+        "name": "adminmedia",
+        "username": "adminmedia",
+        "role": "admin",
+        "company_id": 2
+    }
+}
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+#### 2. Ambil Daftar Katalog (`GET /api/katalog`)
+**Response (`200 OK`):**
+```json
+{
+    "message": "Data katalog berhasil diambil.",
+    "data": [
+        {
+            "id": 1,
+            "company_id": 2,
+            "category_id": 1,
+            "nama_alat": "Kamera Pocket Canon Ixus 128",
+            "deskripsi": "Kamera pocket digital",
+            "jumlah": 3,
+            "kondisi": "Baik"
+        }
+    ]
+}
+```
 
-## Security Vulnerabilities
+#### 3. Tambah Peralatan (`POST /api/katalog`) — Khusus Admin
+**Request Body:**
+```json
+{
+    "category_id": 1,
+    "nama_alat": "Sony A7 III Body Only",
+    "deskripsi": "Kamera mirrorless full-frame lengkap dengan 2 baterai",
+    "jumlah": 3,
+    "kondisi": "Baik"
+}
+```
+**Response (`201 Created`):**
+```json
+{
+    "message": "Alat berhasil ditambahkan.",
+    "data": {
+        "id": 8,
+        "company_id": 2,
+        "category_id": 1,
+        "nama_alat": "Sony A7 III Body Only",
+        "deskripsi": "Kamera mirrorless full-frame lengkap dengan 2 baterai",
+        "jumlah": 3,
+        "kondisi": "Baik"
+    }
+}
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+#### 4. Ajukan Peminjaman (`POST /api/peminjaman`)
+**Request Body:**
+```json
+{
+    "nama_peminjam": "Budi Santoso",
+    "equipment_id": 1,
+    "jumlah_pinjam": 1,
+    "tanggal_pinjam": "2026-12-04",
+    "tanggal_kembali": "2026-12-06"
+}
+```
+**Response (`201 Created`):**
+```json
+{
+    "message": "Pengajuan peminjaman berhasil disimpan.",
+    "data": {
+        "id": 7,
+        "company_id": 2,
+        "user_id": 1,
+        "nama_peminjam": "Budi Santoso",
+        "equipment_id": 1,
+        "jumlah_pinjam": 1,
+        "tanggal_pinjam": "2026-12-04",
+        "tanggal_kembali": "2026-12-06",
+        "status": "Menunggu"
+    }
+}
+```
 
-## License
+#### 5. Validasi Gagal (`POST /api/peminjaman` — Stok Tidak Mencukupi)
+**Response (`422 Unprocessable Entity`):**
+```json
+{
+    "message": "Jumlah alat yang tersedia tidak mencukupi.",
+    "errors": {
+        "jumlah_pinjam": [
+            "Jumlah alat yang tersedia tidak mencukupi."
+        ]
+    }
+}
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## Testing Matrix (End-to-End Verification)
+
+| No | Skenario Pengujian | Endpoint / Halaman | Expected Status | Hasil Aktual |
+| :---: | :--- | :--- | :---: | :---: |
+| 1 | Health check aplikasi publik | `GET /up` | `200 OK` | Pass |
+| 2 | Akses web & dashboard dari perangkat mobile (data seluler) | `GET /`, `GET /dashboard` | `200 OK` | Pass |
+| 3 | Login API dengan kredensial valid | `POST /api/login` | `200 OK` | Pass |
+| 4 | Login API dengan kredensial salah | `POST /api/login` | `401 Unauthorized` | Pass |
+| 5 | Ambil daftar katalog menggunakan Bearer Token | `GET /api/katalog` | `200 OK` | Pass |
+| 6 | Tambah peralatan baru via API (Role Admin) | `POST /api/katalog` | `201 Created` | Pass |
+| 7 | Tambah peralatan baru via API (Role Peminjam) | `POST /api/katalog` | `403 Forbidden` | Pass |
+| 8 | Ajukan peminjaman dengan payload valid | `POST /api/peminjaman` | `201 Created` | Pass |
+| 9 | Ajukan peminjaman dengan stok berlebih / field wajib kosong | `POST /api/peminjaman` | `422 Unprocessable Entity` | Pass |
+| 10 | Akses ID peralatan yang tidak terdaftar | `GET /api/katalog/9999` | `404 Not Found` | Pass |
+| 11 | Mengirim HTTP method yang tidak diizinkan | `GET /api/login` | `405 Method Not Allowed` | Pass |
+| 12 | Sinkronisasi data API ke database dan tampilan web `/peminjaman` | Cek DB & `/peminjaman` | Record tersimpan & tampil | Pass |

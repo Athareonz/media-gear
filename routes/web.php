@@ -36,27 +36,14 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->name('dashboard');
 
-    // Katalog: Admin dan Peminjam dapat melihat
+    // Katalog: Admin dan Peminjam dapat melihat daftar
     Route::get('/katalog', [EquipmentController::class, 'index'])
         ->name('equipment.index');
 
-    Route::get('/katalog/{katalog}', [EquipmentController::class, 'show'])
-        ->name('equipment.show');
-
-    // Pengelolaan katalog: Admin saja
+    // Pengelolaan katalog & master data: Admin saja
     Route::middleware('role:admin')->group(function () {
         Route::get('/katalog/create', [EquipmentController::class, 'create'])
             ->name('equipment.create');
-
-    // Manajemen akun Peminjam: Admin saja
-        Route::get('/users', [UserController::class, 'index'])
-            ->name('users.index');
-
-        Route::get('/users/create', [UserController::class, 'create'])
-            ->name('users.create');
-
-        Route::post('/users', [UserController::class, 'store'])
-             ->name('users.store');
 
         Route::post('/katalog', [EquipmentController::class, 'store'])
             ->name('equipment.store');
@@ -69,6 +56,16 @@ Route::middleware(['auth'])->group(function () {
 
         Route::delete('/katalog/{katalog}', [EquipmentController::class, 'destroy'])
             ->name('equipment.destroy');
+
+        // Manajemen akun Peminjam: Admin saja
+        Route::get('/users', [UserController::class, 'index'])
+            ->name('users.index');
+
+        Route::get('/users/create', [UserController::class, 'create'])
+            ->name('users.create');
+
+        Route::post('/users', [UserController::class, 'store'])
+            ->name('users.store');
 
         // Kategori: Admin saja
         Route::get('/kategori', [CategoryController::class, 'index'])
@@ -91,7 +88,11 @@ Route::middleware(['auth'])->group(function () {
             ->name('loans.updateStatus');
     });
 
-        // Peminjaman: Admin dan Peminjam
+    // Detail katalog (ditempatkan setelah /katalog/create agar tidak tertimpa)
+    Route::get('/katalog/{katalog}', [EquipmentController::class, 'show'])
+        ->name('equipment.show');
+
+    // Peminjaman: Admin dan Peminjam
     Route::get('/peminjaman', [LoanController::class, 'index'])
         ->name('loans.index');
 
